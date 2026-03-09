@@ -1,0 +1,54 @@
+// Prisma 스키마: 심리검사 프로토타입 (SQLite)
+// 나중에 PostgreSQL 전환 시 provider만 변경하고 url 조정하면 됨
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// 문항별 응답 저장 (제출 시 한 세션당 여러 행)
+model Response {
+  id         String   @id @default(cuid())
+  sessionId  String
+  questionId String
+  /// JSON 또는 텍스트 (string, string[], number 직렬화)
+  value      String
+  createdAt  DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([questionId])
+}
+
+/// 세션별 검사 결과 (총점, 차원별 점수/해석, 요약)
+model SurveyResult {
+  id                   String   @id @default(cuid())
+  sessionId            String   @unique
+  totalScore           Float
+  /// 차원별 { name, score, interpretation }[] JSON
+  dimensions           String
+  summaryInterpretation String
+  /// 원점수 등 추가 데이터 JSON (선택)
+  rawScores            String?
+  createdAt            DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([createdAt])
+}
+
+/// 접속/제출 로그 (관리자 조회용)
+model AccessLog {
+  id          String   @id @default(cuid())
+  ipOrId      String
+  path        String
+  completed   Boolean
+  hasError    Boolean
+  errorMessage String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([path])
+}
